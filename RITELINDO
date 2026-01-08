@@ -1,0 +1,114 @@
+q()
+q()
++
+install.packages("ggplot2")
+install.packages("dplyr")
+install.packages("tibble")
+# =====================================================
+# R SHINY APPLICATION
+# Mega Ritelindo - Q4 2025
+# =====================================================
+# Install jika belum ada
+# install.packages("shiny")
+# install.packages("dplyr")
+# install.packages("ggplot2")
+# install.packages("tibble")
+# Load libraries
+library(shiny)
+library(dplyr)
+library(ggplot2)
+library(tibble)
+# -----------------------
+# Data Dummy
+# -----------------------
+sales_data <- tibble(
+  tanggal = as.Date(c(
+    "2025-10-01", "2025-10-15", "2025-10-30",
+    "2025-11-05", "2025-11-20", "2025-11-25",
+    "2025-12-01", "2025-12-10", "2025-12-25",
+    "2025-12-30"
+  )),
+  lokasi = c(
+    "Jakarta", "Surabaya", "Bandung",
+    "Jakarta", "Surabaya", "Bandung",
+    "Jakarta", "Surabaya", "Bandung",
+    "Jakarta"
+  ),
+  kategori = c(
+    "Elektronik", "Pakaian", "Makanan",
+    "Pakaian", "Elektronik", "Pakaian",
+    "Makanan", "Makanan", "Elektronik",
+    "Elektronik"
+  ),
+  total_penjualan = c(500, 120, 80, 200, 350, 150, 100, 90, 450, 600),
+  margin = c(15, 25, 35, 22, 18, 28, 30, 33, 17, 14)
+)
+# -----------------------
+# UI
+# -----------------------
+ui <- fluidPage(
+  titlePanel("Dashboard Penjualan Q4 2025 - Mega Ritelindo"),
+  sidebarLayout(
+    sidebarPanel(
+      checkboxGroupInput(
+        "lokasi",
+        "Pilih Lokasi:",
+        choices = unique(sales_data$lokasi),
+        selected = unique(sales_data$lokasi)
+      ),
+      radioButtons(
+        "metrik",
+        "Pilih Metrik:",
+        choices = c(
+          "Total Penjualan (Rp Juta)" = "total_penjualan",
+          "Margin Keuntungan (%)" = "margin"
+        ),
+        selected = "total_penjualan"
+      )
+    ),
+    mainPanel(
+      plotOutput("grouped_bar", height = "450px")
+    )
+  )
+)
+# -----------------------
+# Server
+# -----------------------
+server <- function(input, output) {
+  data_filtered <- reactive({
+    req(input$lokasi)
+    sales_data %>%
+      filter(lokasi %in% input$lokasi) %>%
+      group_by(lokasi, kategori) %>%
+      summarise(
+        total_penjualan = sum(total_penjualan),
+        margin = mean(margin),
+        .groups = "drop"
+      )
+  })
+  output$grouped_bar <- renderPlot({
+    ggplot(
+      data_filtered(),
+      aes(
+        x = kategori,
+        y = .data[[input$metrik]],
+        fill = lokasi
+      )
+    ) +
+      geom_col(position = "dodge") +
+      labs(
+        x = "Kategori Produk",
+        y = ifelse(
+          input$metrik == "total_penjualan",
+          "Total Penjualan (Rp Juta)",
+          "Margin Keuntungan (%)"
+        ),
+        fill = "Lokasi"
+      ) +
+      theme_minimal()
+  })
+}
+# -----------------------
+# RUN APP (WAJIB)
+# -----------------------
+shinyApp(ui = ui, server = server)
